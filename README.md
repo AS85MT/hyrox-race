@@ -40,5 +40,5 @@ Before enabling this version, add the columns to both sheets and backfill `Done`
 4. Trigger the first sync manually: repo → Actions → "Race sync" → Run workflow. It will recalculate stored workout points from the structured sheet values.
 
 ## Local preview
-From this repository's root: `python3 -m http.server 4173` → http://localhost:4173
+From this repository's root, run `python3 -m http.server 4173`, then open http://localhost:4173.
 Shows an empty fallback state with a warning if the database is unavailable.
