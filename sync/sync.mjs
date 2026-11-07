@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
-const RACE_START = new Date(Date.UTC(2026, 6, 6)); // the duel officially starts Mon 6 Jul — earlier sessions don't score
+const RACE_START = new Date(Date.UTC(2026, 10, 9)); // Road to Warsaw starts Mon 9 Nov; earlier sessions (Budapest season) do not score
 const REQUEST_TIMEOUT_MS = 20_000;
 
 // ---- scoring config: one completed workout + running distance, adjusted gently by RPE ----
@@ -58,12 +58,14 @@ function parseCsv(text) {
 }
 
 const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+// Sheet dates omit the year: Jul-Dec rows belong to 2026, Jan-Jun rows to 2027 (Warsaw race day: 10 Apr 2027).
+const sheetYear = (month) => (month >= 6 ? 2026 : 2027);
 function utcDate(year, month, day) {
   const date = new Date(Date.UTC(year, month, day));
   return date.getUTCFullYear() === year && date.getUTCMonth() === month && date.getUTCDate() === day ? date : null;
 }
 function parseSheetDate(s) {
-  // "Mon 22 Jun", "July 6", "2026-07-06" -> training-plan year dates.
+  // "Mon 22 Jun", "July 6", "2026-07-06" -> training-season dates.
   const text = String(s || '').trim();
   const isoDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
   if (isoDate) {
@@ -71,11 +73,11 @@ function parseSheetDate(s) {
   }
   for (const m of text.matchAll(/\b(\d{1,2})\s+([A-Za-z]{3,9})\b/g)) {
     const mo = MONTHS[m[2].slice(0, 3).toLowerCase()];
-    if (mo != null) return utcDate(2026, mo, +m[1]);
+    if (mo != null) return utcDate(sheetYear(mo), mo, +m[1]);
   }
   for (const m of text.matchAll(/\b([A-Za-z]{3,9})\s+(\d{1,2})\b/g)) {
     const mo = MONTHS[m[1].slice(0, 3).toLowerCase()];
-    if (mo != null) return utcDate(2026, mo, +m[2]);
+    if (mo != null) return utcDate(sheetYear(mo), mo, +m[2]);
   }
   return null;
 }
@@ -367,7 +369,7 @@ async function awardTrophies(athletes, allWorkouts, now) {
   // Milestone badges
   for (const a of athletes) {
     const km = allWorkouts[a.id].reduce((s, w) => s + w.km, 0);
-    if (km >= 100) award(`badge:100km:${a.id}`, a.id, 'badge', '100 km club', '👟');
+    if (km >= 100) award(`badge:warsaw:100km:${a.id}`, a.id, 'badge', '100 km club', '👟');
   }
   if (trophies.length)
     await sb('trophies?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify(trophies) });

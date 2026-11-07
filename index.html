@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HYROX RACE — Andrea vs Paw</title>
+<title>Road to Warsaw · Andrea vs Paw</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%81%3C/text%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -21,15 +21,13 @@
   .hero { position:relative; border-radius:18px; overflow:hidden; border:3px solid var(--navy); background:#bfe3f7; box-shadow:0 6px 0 rgba(0,0,0,.15); }
   .heroart { position:relative; }
   .hero img.art { display:block; width:100%; }
-  .namechip { position:absolute; transform:translate(-50%,-50%); font-family:'Oswald',sans-serif; font-weight:700; font-size:clamp(12px,2.1vw,22px); letter-spacing:1px; padding:2px 12px; border-radius:8px; background:rgba(255,255,255,.95); box-shadow:0 2px 4px rgba(0,0,0,.15); white-space:nowrap; }
-  .namechip.a { color:var(--blue); }
-  .namechip.p { color:var(--red); }
-  /* full rebuilt counter box covering the baked one in the art */
-  .days-live { position:absolute; left:85%; top:5%; width:14.6%; height:29%; background:#fff; border:2px solid #14151f; border-radius:8px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 2px 5px rgba(0,0,0,.25); }
+  /* live counter drawn over the empty box baked into the art */
+  .days-live { position:absolute; left:84.8%; top:5%; width:13.2%; height:27.4%; background:#fff; border:2px solid #14151f; border-radius:8px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 2px 5px rgba(0,0,0,.25); }
   .days-live .dl-label { background:#14151f; color:#fff; font-family:'Oswald',sans-serif; font-weight:600; letter-spacing:1px; font-size:clamp(6px,1.15vw,12px); text-align:center; padding:3% 0; white-space:nowrap; overflow:hidden; }
   .days-live .dl-num { flex:1; display:flex; align-items:center; justify-content:center; font-family:'Oswald',sans-serif; font-weight:700; font-size:clamp(16px,3.4vw,36px); color:var(--navy); line-height:1; }
-  /* small chip covering only the baked "2025" on the black finish flag */
-  .yearpatch { position:absolute; left:84.8%; top:57%; width:11.4%; height:21%; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.2; transform:rotate(-5deg); font-family:'Oswald',sans-serif; font-weight:700; color:#fff; background:#14151f; font-size:clamp(6px,1.6vw,17px); letter-spacing:1px; border-radius:3px; white-space:nowrap; }
+  /* checkpoint flags on the points road */
+  .roadflag { position:absolute; top:-7px; bottom:-7px; width:2px; margin-left:-1px; background:#ffffff88; z-index:1; }
+  .roadflag b { position:absolute; bottom:calc(100% + 3px); left:50%; transform:translateX(-50%); font-family:'Oswald',sans-serif; font-weight:600; font-size:10px; letter-spacing:1px; color:#cfd1da; white-space:nowrap; }
 
   /* road + progress */
   .road { background:#3e4048; padding:26px 3% 14px; position:relative; border-top:6px solid #55575f; }
@@ -136,6 +134,7 @@
   /* trophies */
   .tro-row { display:flex; justify-content:space-around; margin-bottom:12px; }
   .tro { text-align:center; width:56px; }
+  #monthly-tros .tro { width:42px; }
   .tro .ic { font-size:30px; filter:drop-shadow(0 2px 2px rgba(0,0,0,.2)); }
   .tro.locked .ic { filter:grayscale(1); opacity:.45; }
   .tro .lb { font-size:10px; font-weight:700; margin-top:2px; letter-spacing:.5px; }
@@ -150,6 +149,80 @@
   .badges { display:flex; justify-content:space-around; }
   .badge { font-family:'Oswald',sans-serif; font-weight:700; font-size:11px; letter-spacing:.5px; background:var(--navy); color:var(--gold); border-radius:10px; padding:10px 12px; text-align:center; border:2px solid var(--gold); }
   .badge.locked { background:#d8d3c4; color:#8a8676; border-color:#b5b0a0; }
+
+  /* starting snapshot */
+  .snap-intro { font-size:13px; color:var(--muted); text-align:center; margin-bottom:14px; }
+  .snapcards { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .snapcard { border:1px solid var(--line); border-radius:10px; background:#ede7d7; padding:14px; }
+  .snaphead { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+  .snapname { font-family:'Oswald',sans-serif; font-weight:700; font-size:15px; letter-spacing:1px; }
+  .snaprank { font-size:11px; color:var(--muted); font-weight:600; text-align:right; }
+  .snaptime { font-family:'Oswald',sans-serif; font-weight:700; font-size:44px; line-height:1.05; margin:4px 0 10px; font-variant-numeric:tabular-nums; }
+  .mix { display:flex; height:10px; border-radius:999px; overflow:hidden; background:#e8e3d3; }
+  .mix i { display:block; height:100%; }
+  .mixkey { display:flex; justify-content:space-between; margin-top:6px; font-size:11px; color:var(--muted); font-weight:600; }
+  .mixkey b { color:var(--ink); font-family:'Oswald',sans-serif; font-size:13px; margin-left:3px; }
+  .goalrow { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; padding-top:12px; border-top:1px dashed #d6cfba; }
+  .goalcell .k { font-size:10px; font-weight:800; letter-spacing:.8px; color:var(--muted); }
+  .goalcell .v { font-family:'Oswald',sans-serif; font-weight:700; font-size:22px; font-variant-numeric:tabular-nums; }
+  .goalcell .s { font-size:11px; color:var(--muted); }
+  .subhead { font-family:'Oswald',sans-serif; font-weight:600; font-size:13px; letter-spacing:2px; text-align:center; margin:22px 0 8px; }
+  .splitlegend { display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:700; margin-bottom:8px; }
+  .splitlegend span { display:flex; align-items:center; gap:7px; }
+  .splits { display:grid; gap:3px; }
+  .split { display:grid; grid-template-columns:1fr 132px 1fr; align-items:center; gap:10px; min-height:26px; }
+  .split .side { display:flex; align-items:center; gap:8px; min-width:0; }
+  .split .side.a { flex-direction:row-reverse; }
+  .split .bar { flex:1; height:14px; display:flex; }
+  .split .side.a .bar { justify-content:flex-end; }
+  .split .bar i { display:block; height:100%; border-radius:3px; }
+  .split .t { font-family:'Oswald',sans-serif; font-weight:700; font-size:14px; width:40px; font-variant-numeric:tabular-nums; }
+  .split .side.a .t { text-align:right; }
+  .split .r { font-size:10px; color:var(--muted); font-weight:700; width:30px; font-variant-numeric:tabular-nums; }
+  .split .side.a .r { text-align:right; }
+  .split .seg { text-align:center; font-family:'Oswald',sans-serif; font-weight:600; font-size:13px; letter-spacing:.6px; text-transform:uppercase; white-space:nowrap; }
+  .split.run .seg { color:var(--muted); font-weight:500; font-size:11px; }
+  .split.run .t { font-weight:500; font-size:13px; }
+  .split.run .bar { height:8px; }
+  .split.station { background:#ede7d7; border-radius:6px; padding:3px 0; }
+  .split .side.weak .r { color:var(--red); }
+  .split.total { border-top:2px solid var(--navy); margin-top:6px; padding-top:8px; }
+  .fixlists { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:16px; }
+  .fixlist h4 { font-size:10px; font-weight:800; letter-spacing:1px; color:var(--muted); margin-bottom:6px; }
+  .fixlist ol { list-style:none; display:grid; gap:4px; }
+  .fixlist li { display:flex; justify-content:space-between; gap:8px; font-size:12px; font-weight:700; padding:6px 9px; border-radius:6px; background:#ede7d7; }
+  .fixlist li span { color:var(--muted); font-weight:600; }
+  .source { margin-top:12px; text-align:right; }
+  .source a { color:inherit; }
+
+  /* milestones */
+  .season-line { position:relative; height:44px; margin:4px 8px 18px; }
+  .season-line .rail { position:absolute; top:18px; left:0; right:0; height:8px; border-radius:999px; background:#e8e3d3; }
+  .season-line .gone { position:absolute; left:0; top:0; bottom:0; border-radius:999px; background:var(--navy); }
+  .season-line .pin { position:absolute; top:12px; width:2px; height:20px; background:var(--navy); transform:translateX(-1px); }
+  .season-line .pin b { position:absolute; top:22px; left:50%; transform:translateX(-50%); font-size:9px; font-weight:800; letter-spacing:.6px; color:var(--muted); white-space:nowrap; }
+  .season-line .now { position:absolute; top:0; transform:translateX(-50%); font-size:10px; font-weight:800; letter-spacing:.6px; background:var(--gold); color:var(--navy); border-radius:999px; padding:1px 7px; white-space:nowrap; }
+  .milestones { display:grid; gap:1px; background:var(--line); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .ms { display:grid; grid-template-columns:minmax(120px,1.1fr) 1fr 1fr; gap:12px; align-items:center; background:var(--card); padding:9px 12px; }
+  .ms.head { background:#ede7d7; font-size:10px; font-weight:800; letter-spacing:.8px; color:var(--muted); }
+  .ms .label { font-weight:800; font-size:13px; }
+  .ms .label small { display:block; font-weight:600; font-size:10px; color:var(--muted); letter-spacing:.4px; }
+  .ms .cell { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; }
+  .ms .cell .prog { flex:1; height:8px; border-radius:999px; background:#e8e3d3; overflow:hidden; }
+  .ms .cell .prog i { display:block; height:100%; }
+  .ms .cell .num { color:var(--muted); font-size:11px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .ms .done { display:inline-flex; align-items:center; gap:6px; border-radius:999px; padding:3px 9px; font-size:11px; letter-spacing:.4px; background:#dff0dc; color:#226421; }
+  .ms .first { font-size:10px; font-weight:800; letter-spacing:.6px; color:#8a6a00; }
+
+  /* season 1 recap */
+  .recap { display:grid; gap:1px; background:var(--line); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .rc { display:grid; grid-template-columns:1fr 110px 110px; gap:10px; align-items:center; background:var(--card); padding:8px 12px; font-size:13px; }
+  .rc.head { background:#ede7d7; font-size:10px; font-weight:800; letter-spacing:.8px; color:var(--muted); }
+  .rc .v { text-align:right; font-family:'Oswald',sans-serif; font-weight:600; font-size:15px; font-variant-numeric:tabular-nums; color:var(--muted); }
+  .rc .v.win { color:var(--ink); font-weight:700; }
+  .rc .v.win::before { content:'●'; font-size:9px; margin-right:6px; vertical-align:2px; }
+  .rc .v.a.win::before { color:var(--blue); }
+  .rc .v.p.win::before { color:var(--red); }
 
   .footerbar { margin-top:16px; background:var(--navy); color:#fff; border-radius:12px; text-align:center; padding:13px; font-family:'Oswald',sans-serif; letter-spacing:2px; font-size:15px; }
   .banner { display:none; text-align:center; background:#fff3cd; border:1px solid #e6d38a; border-radius:10px; padding:9px; font-size:13px; margin-top:12px; }
@@ -177,26 +250,40 @@
     .workout-dot { width:17px; height:17px; }
     .calendar-detail-top { flex-wrap:wrap; }
     .calendar-detail-status { margin-left:0; }
+    .snapcards, .fixlists { grid-template-columns:1fr; }
+    .snaptime { font-size:38px; }
+    .split { grid-template-columns:1fr 84px 1fr; gap:6px; }
+    .split .seg { font-size:10px; letter-spacing:0; white-space:normal; line-height:1.1; }
+    .split.run .seg { font-size:10px; }
+    .split .r { display:none; }
+    .split .t { width:34px; font-size:12px; }
+    .ms { grid-template-columns:1fr 1fr; gap:6px 10px; }
+    .ms .label { grid-column:1/-1; }
+    .ms.head .label { display:none; }
+    .rc { grid-template-columns:1fr 76px 76px; }
+    .roadflag b { font-size:8px; }
+    .splitlegend .muted { display:none; }
+    .season-line .pin b { font-size:8px; letter-spacing:0; }
   }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1 class="sr-only">Road to HYROX Budapest — Andrea versus Paw</h1>
+  <h1 class="sr-only">Road to HYROX Warsaw: Andrea versus Paw</h1>
 
   <div class="hero">
     <div class="heroart">
-      <img class="art" src="assets/hero.jpg" alt="HYROX race — Andrea vs Paw">
-      <span class="namechip a" style="left:19.9%; top:35.5%">ANDREA</span>
-      <span class="namechip p" style="left:65.3%; top:36%; padding:2px 22px">PAW</span>
+      <img class="art" src="assets/hero-warsaw.jpg" alt="Road to Warsaw: Andrea and Paw racing to the finish on 10 April 2027">
       <div class="days-live"><span class="dl-label">DAYS TO GO</span><span class="dl-num" id="days">—</span></div>
-      <span class="yearpatch">17 OCT<br>2026</span>
     </div>
     <div class="road">
       <div class="ticks"></div>
       <div class="track">
         <i class="fill a" id="fill-a" style="width:0%"></i>
         <i class="fill p" id="fill-p" style="width:0%"></i>
+        <span class="roadflag" style="left:25%"><b>25%</b></span>
+        <span class="roadflag" style="left:50%"><b>HALFWAY</b></span>
+        <span class="roadflag" style="left:75%"><b>75%</b></span>
         <div class="finish-cap"></div>
       </div>
       <div class="marker a" id="marker-a" style="left:5%">
@@ -248,7 +335,32 @@
       <div class="pad center">
         <div class="oswald" style="font-size:22px;font-weight:600;margin:10px 0" id="lastupdate">—</div>
         <div class="muted">⚡ Updated 2x daily (2 PM & 11 PM)</div>
-        <div class="muted" style="margin-top:14px">Race starts <b>Mon 6 July</b> — sessions before that don't score.</div>
+        <div class="muted" style="margin-top:14px">Season starts <b>Mon 9 November</b>. Sessions before that don't score.</div>
+      </div>
+    </div>
+
+    <div class="block wide">
+      <h2>STARTING SNAPSHOT · HYROX BUDAPEST</h2>
+      <div class="pad">
+        <p class="snap-intro">17 Oct 2026, HYROX Men, 514 finishers. Neither of us got the race we trained for. This is the line we start from.</p>
+        <div class="snapcards" id="snapcards"></div>
+        <h3 class="subhead">EVERY SPLIT, IN RACE ORDER</h3>
+        <div class="splitlegend">
+          <span><i class="legend-dot andrea"></i>Andrea</span>
+          <span class="muted">Bar = time · # = place in the field of 514</span>
+          <span><i class="legend-dot paw"></i>Paw</span>
+        </div>
+        <div class="splits" id="splits"></div>
+        <div class="fixlists" id="fixlists"></div>
+        <p class="muted source">Results: <a href="https://www.hyresult.com/event/s9-2026-budapest" target="_blank" rel="noopener">hyresult.com</a></p>
+      </div>
+    </div>
+
+    <div class="block wide">
+      <h2>MILESTONES</h2>
+      <div class="pad">
+        <div class="season-line" id="season-line"></div>
+        <div class="milestones" id="milestones"></div>
       </div>
     </div>
 
@@ -325,6 +437,13 @@
         <div class="logtable" id="workout-log"></div>
       </div>
     </div>
+
+    <div class="block wide">
+      <h2>SEASON 1 · ROAD TO BUDAPEST</h2>
+      <div class="pad">
+        <div class="recap" id="recap"></div>
+      </div>
+    </div>
   </div>
 
   <div class="footerbar">🏆 TRAIN HARD. COMPETE FAIR. FINISH STRONG. 🤘</div>
@@ -333,10 +452,10 @@
 <script>
 const SUPABASE_URL = 'https://kdeqfsnteprdxeboirus.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nsDrpuvi-sZQCNxwftidKg_-jzugMps'; // publishable: safe in public code, read-only via RLS
-const POINTS_GOAL = 6600;   // Jul 6 -> Oct 17 at ~450 pts/week
+const POINTS_GOAL = 9800;   // Nov 9 -> Apr 10 at ~450 pts/week
 const WEEKLY_GOAL = 450;
-const RACE_START = new Date('2026-07-06T00:00:00+02:00');
-const RACE_DAY = new Date('2026-10-17T09:00:00+02:00');
+const RACE_START = new Date('2026-11-09T00:00:00+01:00');
+const RACE_DAY = new Date('2027-04-10T09:00:00+02:00');
 const WEEK_MS = 7 * 864e5;
 const A = 'andrea', P = 'paul';
 const romeNow = () => new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Rome' }));
@@ -359,6 +478,11 @@ function isoWeek(d) {
   t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
   const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
   return Math.ceil(((t - y0) / 864e5 + 1) / 7);
+}
+function isoWeekKey(d) {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+  return `${t.getUTCFullYear()}-W${String(isoWeek(d)).padStart(2, '0')}`;
 }
 const fmtPts = (n) => Math.round(n).toLocaleString('en-US') + ' PTS';
 const fmtKmStat = (n) => {
@@ -589,22 +713,25 @@ function render(state, trophies, workouts) {
       </div>`;
     }).join('') + totalRows : '<div class="logrow"><span class="logplan">No workouts logged yet.</span></div>');
 
-  // trophy cabinet — last 4 week slots + monthly belts
+  // trophy cabinet: last 4 week slots + monthly belts (the season crosses into 2027)
   const wtro = document.getElementById('weekly-tros');
   wtro.innerHTML = '';
-  const RACE_WEEK1 = 28; // week of Mon 6 Jul, first scoring week
-  const startWk = Math.max(RACE_WEEK1, wk - 2);
-  for (let wknum = startWk; wknum < startWk + 4; wknum++) {
-    const t = trophies.find(t => t.kind === 'weekly' && t.period && t.period.endsWith('W'+String(wknum).padStart(2,'0')));
+  const seasonMonday = new Date(RACE_START.getFullYear(), RACE_START.getMonth(), RACE_START.getDate());
+  const thisMonday = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate());
+  const firstSlot = new Date(Math.max(seasonMonday.getTime(), thisMonday.getTime() - 2 * WEEK_MS));
+  for (let i = 0; i < 4; i++) {
+    const slot = new Date(firstSlot.getFullYear(), firstSlot.getMonth(), firstSlot.getDate() + i * 7);
+    const wknum = isoWeek(slot);
+    const t = trophies.find(t => t.kind === 'weekly' && t.period === isoWeekKey(slot));
     if (t) wtro.innerHTML += `<div class="tro"><div class="ic">${t.emoji||'🥇'}</div><div class="lb">W${wknum}</div><div class="win">${t.athlete_id===A?'Andrea':'Paw'}</div></div>`;
-    else if (wknum === wk) wtro.innerHTML += `<div class="tro locked"><div class="ic">⏳</div><div class="lb">W${wknum}</div><div class="win">in play</div></div>`;
-    else if (wknum < wk) wtro.innerHTML += `<div class="tro locked"><div class="ic">🥇</div><div class="lb">W${wknum}</div><div class="win">—</div></div>`;
+    else if (slot.getTime() === thisMonday.getTime()) wtro.innerHTML += `<div class="tro locked"><div class="ic">⏳</div><div class="lb">W${wknum}</div><div class="win">in play</div></div>`;
+    else if (slot < thisMonday) wtro.innerHTML += `<div class="tro locked"><div class="ic">🥇</div><div class="lb">W${wknum}</div><div class="win">—</div></div>`;
     else wtro.innerHTML += `<div class="tro locked"><div class="ic">🔒</div><div class="lb">W${wknum}</div><div class="win">—</div></div>`;
   }
   const mtro = document.getElementById('monthly-tros');
   mtro.innerHTML = '';
-  for (const [num, label] of [['07','JULY'],['08','AUGUST'],['09','SEPTEMBER'],['10','OCTOBER']]) {
-    const t = trophies.find(t => t.kind === 'monthly' && t.period === '2026-'+num);
+  for (const [period, label] of [['2026-11','NOV'],['2026-12','DEC'],['2027-01','JAN'],['2027-02','FEB'],['2027-03','MAR'],['2027-04','APR']]) {
+    const t = trophies.find(t => t.kind === 'monthly' && t.period === period);
     mtro.innerHTML += t
       ? `<div class="tro"><div class="ic">🏆</div><div class="lb">${label}</div><div class="win">${t.athlete_id===A?'Andrea':'Paw'}</div></div>`
       : `<div class="tro locked"><div class="ic">🔒</div><div class="lb">${label}</div><div class="win">—</div></div>`;
@@ -634,9 +761,177 @@ function render(state, trophies, workouts) {
   if (!badges.length) badges.push('<div class="badge locked">100KM CLUB<br>🔒</div>');
   badges.push('<div class="badge locked">??? <br>🔒</div>');
   document.getElementById('badges').innerHTML = badges.join('');
+
+  renderMilestones(w, st, now);
+}
+
+// ---- Warsaw goals and the Budapest baseline ----
+const WARSAW_GOAL = { [A]: '1:50:00', [P]: '1:20:00' }; // "sub" target times for 10 Apr 2027
+const SEASON_WEEKS = (RACE_DAY - RACE_START) / WEEK_MS;
+const COLOR = { [A]: 'var(--blue)', [P]: 'var(--red)' };
+const NAME = { [A]: 'Andrea', [P]: 'Paw' };
+const pad2 = n => String(n).padStart(2, '0');
+const toSec = t => String(t).split(':').reduce((s, n) => s * 60 + Number(n), 0);
+const fmtTime = sec => {
+  const s = Math.round(sec), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+  return h ? `${h}:${pad2(m)}:${pad2(s % 60)}` : `${m}:${pad2(s % 60)}`;
+};
+const fmtGoal = t => 'SUB ' + String(t).replace(/:00$/, '');
+const fmtDay = d => d.toLocaleDateString('en-GB', { day:'numeric', month:'short' }).toUpperCase();
+
+function renderSnapshot(race) {
+  const ath = { [A]: race.athletes.andrea, [P]: race.athletes.paul };
+  const mixColors = { runs: null, stations: 'var(--navy)', roxzone: '#c9c1a8' };
+  document.getElementById('snapcards').innerHTML = [A, P].map(id => {
+    const r = ath[id];
+    const total = toSec(r.total);
+    const parts = [['runs', 'Runs'], ['stations', 'Stations'], ['roxzone', 'Roxzone']];
+    const goal = WARSAW_GOAL[id];
+    const gap = goal ? total - toSec(goal) : null;
+    return `<div class="snapcard">
+      <div class="snaphead">
+        <span class="snapname" style="color:${COLOR[id]}">${NAME[id].toUpperCase()}</span>
+        <span class="snaprank">#${r.rank} of ${race.finishers} men<br>#${r.ag_rank} in AG ${esc(r.age_group)}</span>
+      </div>
+      <div class="snaptime">${esc(r.total)}</div>
+      <div class="mix">${parts.map(([k]) => `<i style="width:${(toSec(r[k]) / total * 100).toFixed(1)}%;background:${mixColors[k] || COLOR[id]}"></i>`).join('')}</div>
+      <div class="mixkey">${parts.map(([k, label]) => `<span>${label}<b>${esc(r[k])}</b></span>`).join('')}</div>
+      <div class="goalrow">
+        <div class="goalcell"><div class="k">WARSAW GOAL</div><div class="v">${goal ? fmtGoal(goal) : 'TBD'}</div><div class="s">10 Apr 2027</div></div>
+        <div class="goalcell"><div class="k">TIME TO FIND</div><div class="v">${gap > 0 ? fmtTime(gap) : '—'}</div><div class="s">${gap > 0 ? `≈ ${Math.round(gap / SEASON_WEEKS)} s per training week` : ''}</div></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const segs = Object.keys(ath[P].splits);
+  const max = Math.max(...segs.flatMap(s => [toSec(ath[A].splits[s].time), toSec(ath[P].splits[s].time)]));
+  const byRank = id => segs.slice().sort((x, y) => ath[id].splits[y].rank - ath[id].splits[x].rank);
+  const weak = { [A]: new Set(byRank(A).slice(0, 3)), [P]: new Set(byRank(P).slice(0, 3)) };
+  const side = (id, cls, time, rank, width, isWeak) => `<div class="side ${cls}${isWeak ? ' weak' : ''}">
+      <span class="r">${rank ? '#' + rank : ''}</span><span class="t">${esc(time)}</span>
+      <span class="bar"><i style="width:${width}%;background:${COLOR[id]}"></i></span>
+    </div>`;
+  const row = (label, cls, a, p, scaled) => `<div class="split ${cls}">
+      ${side(A, 'a', a.time, a.rank, scaled ? toSec(a.time) / max * 100 : 0, cls !== 'total' && weak[A].has(label))}
+      <span class="seg">${esc(label)}</span>
+      ${side(P, 'p', p.time, p.rank, scaled ? toSec(p.time) / max * 100 : 0, cls !== 'total' && weak[P].has(label))}
+    </div>`;
+  document.getElementById('splits').innerHTML =
+    segs.map(s => row(s, /^Run \d/.test(s) ? 'run' : 'station', ath[A].splits[s], ath[P].splits[s], true)).join('') +
+    row('Roxzone', 'run', { time: ath[A].roxzone }, { time: ath[P].roxzone }, true) +
+    row('Total', 'total', { time: ath[A].total, rank: ath[A].rank }, { time: ath[P].total, rank: ath[P].rank }, false);
+
+  document.getElementById('fixlists').innerHTML = [A, P].map(id => {
+    const best = byRank(id).pop();
+    return `<div class="fixlist">
+      <h4 style="color:${COLOR[id]}">${NAME[id].toUpperCase()} · WORST PLACINGS</h4>
+      <ol>${byRank(id).slice(0, 3).map(s => `<li>${esc(s)} <span>${esc(ath[id].splits[s].time)} · #${ath[id].splits[s].rank}</span></li>`).join('')}</ol>
+      <h4 style="margin-top:10px">BEST PLACING</h4>
+      <ol><li>${esc(best)} <span>${esc(ath[id].splits[best].time)} · #${ath[id].splits[best].rank}</span></li></ol>
+    </div>`;
+  }).join('');
+}
+
+function renderRecap(season) {
+  const st = id => season.race_state.find(s => s.athlete_id === id) || {};
+  const count = (id, kind) => season.trophies.filter(t => t.athlete_id === id && t.kind === kind).length;
+  const race = { [A]: season.race.athletes.andrea, [P]: season.race.athletes.paul };
+  const rows = [
+    ['Season points', id => st(id).total_points, n => Math.round(n).toLocaleString('en-US'), 'high'],
+    ['Workouts completed', id => st(id).sessions_completed, n => n, 'high'],
+    ['Km run', id => st(id).total_km, n => n.toLocaleString('en-US', { maximumFractionDigits: 1 }), 'high'],
+    ['Weekly medals', id => count(id, 'weekly'), n => n, 'high'],
+    ['Monthly belts', id => count(id, 'monthly'), n => n, 'high'],
+    ['Race time', id => toSec(race[id].total), fmtTime, 'low'],
+  ];
+  document.getElementById('recap').innerHTML =
+    '<div class="rc head"><span>JUL 6 – OCT 17, 2026</span><span class="v">ANDREA</span><span class="v">PAW</span></div>' +
+    rows.map(([label, get, fmt, better]) => {
+      const a = Number(get(A) || 0), p = Number(get(P) || 0);
+      const aWins = better === 'high' ? a > p : a < p;
+      const pWins = better === 'high' ? p > a : p < a;
+      return `<div class="rc"><span>${label}</span><span class="v a${aWins ? ' win' : ''}">${fmt(a)}</span><span class="v p${pWins ? ' win' : ''}">${fmt(p)}</span></div>`;
+    }).join('');
+}
+
+function renderMilestones(w, st, now) {
+  // season timeline: where we are between day 1 and race day
+  const span = RACE_DAY - RACE_START;
+  const at = d => clamp((d - RACE_START) / span * 100, 0, 100);
+  const elapsed = at(now);
+  const pins = [];
+  for (const d = new Date(RACE_START.getFullYear(), RACE_START.getMonth() + 1, 1); at(d) < 90; d.setMonth(d.getMonth() + 1)) {
+    pins.push(`<span class="pin" style="left:${at(d)}%"><b>${d.toLocaleDateString('en-GB', { month:'short' }).toUpperCase()}</b></span>`);
+  }
+  const daysToStart = Math.ceil((RACE_START - now) / 864e5);
+  const week = Math.floor((now - RACE_START) / WEEK_MS) + 1;
+  const chip = now < RACE_START
+    ? `DAY 1 IN ${daysToStart} DAY${daysToStart === 1 ? '' : 'S'}`
+    : now < RACE_DAY ? `WEEK ${week} OF ${Math.ceil(SEASON_WEEKS)}` : 'RACE DAY';
+  document.getElementById('season-line').innerHTML = `<div class="rail"><i class="gone" style="width:${elapsed}%"></i></div>
+    <span class="pin" style="left:0"><b style="left:0;transform:none">9 NOV</b></span>${pins.join('')}
+    <span class="pin" style="left:100%"><b style="left:auto;right:0;transform:none">10 APR</b></span>
+    <span class="now" style="left:${clamp(elapsed, 8, 92)}%">${chip}</span>`;
+
+  // when did each athlete reach each target? walk completed workouts in date order
+  const MILESTONES = [
+    { label: 'Points pace', note: `Where ${Math.round(elapsed)}% of the season says you should be`, pace: true },
+    { label: '25 workouts', kind: 'sessions', target: 25, unit: '' },
+    { label: '100 km club', kind: 'km', target: 100, unit: ' km' },
+    { label: 'Quarter way', note: '25% of the points road', kind: 'points', target: POINTS_GOAL * .25, unit: ' pts' },
+    { label: '50 workouts', kind: 'sessions', target: 50, unit: '' },
+    { label: 'Halfway', note: '50% of the points road', kind: 'points', target: POINTS_GOAL * .5, unit: ' pts' },
+    { label: '250 km', kind: 'km', target: 250, unit: ' km' },
+    { label: 'Three quarters', note: '75% of the points road', kind: 'points', target: POINTS_GOAL * .75, unit: ' pts' },
+    { label: 'Finish line', note: `${POINTS_GOAL.toLocaleString('en-US')} pts before race day`, kind: 'points', target: POINTS_GOAL, unit: ' pts' },
+  ];
+  const reached = {}, totals = {};
+  for (const id of [A, P]) {
+    const sum = { sessions: 0, km: 0, points: 0 };
+    reached[id] = {};
+    for (const x of w[id].filter(x => x.status === 'completed').sort((a, b) => a.date.localeCompare(b.date))) {
+      sum.sessions++; sum.km += Number(x.km || 0); sum.points += Number(x.points || 0);
+      for (const m of MILESTONES) if (m.kind && !reached[id][m.label] && sum[m.kind] >= m.target) reached[id][m.label] = x.date;
+    }
+    totals[id] = sum;
+  }
+  const fmtNum = n => Math.round(n).toLocaleString('en-US');
+  const cell = (id, m) => {
+    if (m.pace) {
+      const pct = totals[id].points / POINTS_GOAL * 100;
+      const diff = Math.round(totals[id].points - POINTS_GOAL * elapsed / 100);
+      return `<div class="cell"><span class="prog"><i style="width:${clamp(pct, 0, 100)}%;background:${COLOR[id]}"></i></span>
+        <span class="num">${Math.round(pct)}% · ${diff >= 0 ? '+' : '−'}${fmtNum(Math.abs(diff))} pts</span></div>`;
+    }
+    const date = reached[id][m.label];
+    if (date) {
+      const other = reached[id === A ? P : A][m.label];
+      const first = !other || date < other;
+      return `<div class="cell"><span class="done">✓ ${fmtDay(new Date(`${date}T12:00:00`))}</span>${first && other !== date ? '<span class="first">FIRST</span>' : ''}</div>`;
+    }
+    const have = totals[id][m.kind];
+    return `<div class="cell"><span class="prog"><i style="width:${clamp(have / m.target * 100, 0, 100)}%;background:${COLOR[id]}"></i></span>
+      <span class="num">${fmtNum(have)} / ${fmtNum(m.target)}${m.unit}</span></div>`;
+  };
+  document.getElementById('milestones').innerHTML =
+    '<div class="ms head"><span class="label">MILESTONE</span><span>ANDREA</span><span>PAW</span></div>' +
+    MILESTONES.map(m => `<div class="ms"><span class="label">${m.label}${m.note ? `<small>${esc(m.note)}</small>` : ''}</span>${cell(A, m)}${cell(P, m)}</div>`).join('');
+}
+
+async function loadSeasonOne() {
+  try {
+    const r = await fetch('seasons/budapest-2026.json', { signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error('season file');
+    const season = await r.json();
+    renderSnapshot(season.race);
+    renderRecap(season);
+  } catch {
+    document.getElementById('snapcards').innerHTML = '<p class="muted">Budapest results could not be loaded.</p>';
+  }
 }
 
 async function load() {
+  loadSeasonOne();
   try {
     const [state, trophies, workouts] = await Promise.all([
       q('race_state', 'select=athlete_id,total_points,week_points,total_km,sessions_completed,sessions_skipped,updated_at'),
@@ -651,7 +946,7 @@ async function load() {
 }
 
 async function loadWorkouts() {
-  const filter = '&order=date.asc';
+  const filter = '&date=gte.2026-11-09&order=date.asc';
   try {
     return await q('workouts', 'select=athlete_id,date,public_title,status,km,rpe,points' + filter);
   } catch {

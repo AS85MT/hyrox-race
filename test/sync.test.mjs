@@ -77,7 +77,10 @@ test('required scoring columns accept KM and the legacy Run KM spelling', () => 
 });
 
 test('parseSheetDate handles plan dates and rejects invalid dates', () => {
-  assert.equal(iso(parseSheetDate('Mon 22 Jun')), '2026-06-22');
+  assert.equal(iso(parseSheetDate('Mon 22 Jun')), '2027-06-22');
+  assert.equal(iso(parseSheetDate('Mon 9 Nov')), '2026-11-09');
+  assert.equal(iso(parseSheetDate('Jan 11')), '2027-01-11');
+  assert.equal(iso(parseSheetDate('Sat 10 Apr')), '2027-04-10');
   assert.equal(iso(parseSheetDate('July 6')), '2026-07-06');
   assert.equal(iso(parseSheetDate('2026-07-08')), '2026-07-08');
   assert.equal(parseSheetDate('2026-02-30'), null);
