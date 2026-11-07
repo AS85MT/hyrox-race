@@ -77,7 +77,8 @@ test('required scoring columns accept KM and the legacy Run KM spelling', () => 
 });
 
 test('parseSheetDate handles plan dates and rejects invalid dates', () => {
-  assert.equal(iso(parseSheetDate('Mon 22 Jun')), '2027-06-22');
+  assert.equal(iso(parseSheetDate('Mon 22 Jun')), '2026-06-22');
+  assert.equal(iso(parseSheetDate('Sat 27 Jun')), '2026-06-27'); // Budapest pre-season rows must not land after RACE_START
   assert.equal(iso(parseSheetDate('Mon 9 Nov')), '2026-11-09');
   assert.equal(iso(parseSheetDate('Jan 11')), '2027-01-11');
   assert.equal(iso(parseSheetDate('Sat 10 Apr')), '2027-04-10');

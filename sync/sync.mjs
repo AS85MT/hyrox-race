@@ -58,8 +58,9 @@ function parseCsv(text) {
 }
 
 const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
-// Sheet dates omit the year: Jul-Dec rows belong to 2026, Jan-Jun rows to 2027 (Warsaw race day: 10 Apr 2027).
-const sheetYear = (month) => (month >= 6 ? 2026 : 2027);
+// Sheet dates omit the year. Only Jan-Apr rows (up to Warsaw race day, 10 Apr 2027) roll into 2027;
+// May-Dec rows are 2026, so last season's pre-season June rows stay before RACE_START and never score.
+const sheetYear = (month) => (month <= 3 ? 2027 : 2026);
 function utcDate(year, month, day) {
   const date = new Date(Date.UTC(year, month, day));
   return date.getUTCFullYear() === year && date.getUTCMonth() === month && date.getUTCDate() === day ? date : null;
