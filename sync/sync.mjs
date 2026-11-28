@@ -11,14 +11,25 @@ import { pathToFileURL } from 'node:url';
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
 const RACE_START = new Date(Date.UTC(2026, 10, 9)); // Road to Warsaw starts Mon 9 Nov; earlier sessions (Budapest season) do not score
+// Sessions on/after this date score by time x effort (v2). Earlier ones keep the legacy km formula.
+// Once both sheets have Workout min + Cardio min back to 9 Nov, set this to RACE_START.
+const SCORING_V2_START = new Date(Date.UTC(2026, 10, 23)); // Mon 23 Nov 2026
 const REQUEST_TIMEOUT_MS = 20_000;
 
-// ---- scoring config: one completed workout + running distance, adjusted gently by RPE ----
+// ---- scoring config ----
+// legacy (before SCORING_V2_START): (workout + perKm x km) x RPE multiplier
+// v2: v2Base + rate(RPE) x min(cardioMin + v2StrengthWeight x strengthMin, v2CapMin)
 const SCORE = {
   workout: 50,
   perKm: 7,
   rpeRef: 7,
   rpeStep: 0.05,
+  v2Base: 20,
+  v2RateK: 0.3,
+  v2RateRef: 5,
+  v2StrengthWeight: 0.6,
+  v2CapMin: 120,
+  v2DefaultRpe: 5,
 };
 
 async function sb(path, opts = {}) {
@@ -139,8 +150,20 @@ function rpeMultiplier(rpe) {
   return value == null ? 1 : 1 + (value - SCORE.rpeRef) * SCORE.rpeStep;
 }
 
-function scoreWorkout({ status, km, rpe }) {
+// Points per counted minute: RPE 5 = 1.00, each RPE step x e^0.3 (~1.35).
+function v2Rate(rpe) {
+  const value = validRpe(rpe) ?? SCORE.v2DefaultRpe;
+  return Math.exp(SCORE.v2RateK * (value - SCORE.v2RateRef));
+}
+
+function scoreWorkout({ status, km, rpe, cardioMin, workoutMin, date }) {
   if (status !== 'completed') return 0;
+  if (date >= SCORING_V2_START) {
+    const cardio = nonnegative(cardioMin);
+    const strength = Math.max(nonnegative(workoutMin) - cardio, 0);
+    const counted = Math.min(cardio + SCORE.v2StrengthWeight * strength, SCORE.v2CapMin);
+    return Math.round((SCORE.v2Base + v2Rate(rpe) * counted) * 10) / 10;
+  }
   const subtotal = SCORE.workout + nonnegative(km) * SCORE.perKm;
   return Math.round(subtotal * rpeMultiplier(rpe) * 10) / 10;
 }
@@ -206,13 +229,49 @@ function monthClosesAt(period) {
   return new Date(Date.UTC(+year, +month, 0, 23, 0, 0, 0));
 }
 
-// Both existing sheet layouts are supported, but scoring always comes from the
-// same explicit columns: Done | KM | RPE. Free text remains private context only.
+// Three sheet layouts are supported (the shared race log plus the two older
+// per-athlete sheets), but scoring always comes from the same explicit columns:
+// Done | RPE | Workout min | Cardio min (and Run km for pre-v2 rows). Free text remains private context only.
 function normalizeRow(r, format, today) {
   const map = headerMap(format.headers || []);
   const done = ['TRUE', 'YES', '1', 'DONE'].includes(String(cell(r, map, ['done'])).trim().toUpperCase());
   const km = nonnegative(cellNum(r, map, ['km', 'run km']));
+  const cardioMin = nonnegative(cellNum(r, map, ['cardio min', 'cardio minutes', 'cardio']));
+  const workoutMin = nonnegative(cellNum(r, map, ['workout time', 'workout min', 'duration', 'minutes']));
+  // Data only: stored and shown, never scored.
+  const extras = {
+    skiKm: nonnegative(cellNum(r, map, ['ski km'])),
+    rowKm: nonnegative(cellNum(r, map, ['row km'])),
+    bikeKm: nonnegative(cellNum(r, map, ['bike km'])),
+    swimKm: nonnegative(cellNum(r, map, ['swim km'])),
+    strengthNotes: cell(r, map, ['strength notes']).trim(),
+    avgHr: nonnegative(cellNum(r, map, ['avg hr'])) || null,
+    maxHr: nonnegative(cellNum(r, map, ['max hr'])) || null,
+  };
   const graceDays = (plannedDate) => (today - plannedDate) / 86400000;
+
+  if (format.name === 'log') {
+    // Shared race log: one row per session, Date is the day trained. No column fallbacks,
+    // so a blank cell never picks up a neighbouring column's value.
+    const date = parseSheetDate(cell(r, map, ['date']));
+    if (!date) return null;
+    const sessionTitle = cell(r, map, ['session']).trim();
+    return {
+      date,
+      idDate: date,
+      planned: sessionTitle,
+      sessionTitle,
+      result: done ? (cell(r, map, ['details']).trim() || 'TRUE') : '',
+      rpeRaw: cell(r, map, ['rpe']),
+      notes: '',
+      km,
+      cardioMin,
+      workoutMin,
+      ...extras,
+      logged: done,
+      skipped: !done && graceDays(date) > 2,
+    };
+  }
 
   if (format.name === 'checkbox') {
     const plannedDate = parseSheetDate(cell(r, map, ['date'], 4));
@@ -231,6 +290,9 @@ function normalizeRow(r, format, today) {
       rpeRaw: cell(r, map, ['rpe']),
       notes: cell(r, map, ['score notes', 'notes']),
       km,
+      cardioMin,
+      workoutMin,
+      ...extras,
       logged: done,
       skipped: !done && graceDays(plannedDate) > 2,
     };
@@ -251,9 +313,19 @@ function normalizeRow(r, format, today) {
     rpeRaw: cell(r, map, ['rpe']),
     notes,
     km,
+    cardioMin,
+    workoutMin,
+    ...extras,
     logged: done,
     skipped: !done && graceDays(plannedDate) > 2,
   };
+}
+
+function sheetFormat(headers) {
+  const keys = headers.map(normHeader);
+  if (keys.some((key) => key.startsWith('myresult'))) return 'coach';
+  if (keys.includes('details')) return 'log';
+  return 'checkbox';
 }
 
 async function syncAthlete(athlete, today) {
@@ -271,9 +343,7 @@ async function syncAthlete(athlete, today) {
   if (header === -1) throw new Error(`sheet ${athlete.id}: no recognizable header row`);
   const headers = rows[header];
   validateScoringHeaders(headers);
-  const normalizedHeaders = headers.map(normHeader);
-  const formatName = normalizedHeaders.some((key) => key.startsWith('myresult')) ? 'coach' : 'checkbox';
-  const format = { name: formatName, headers };
+  const format = { name: sheetFormat(headers), headers };
   const workouts = [];
   const normalizedRows = applyMovedWorkoutGrace(rows.slice(header + 1).map((r) => normalizeRow(r, format, today)).filter(Boolean));
   if (!normalizedRows.length) throw new Error(`sheet ${athlete.id}: no workout rows found; refusing to erase stored data`);
@@ -291,14 +361,21 @@ async function syncAthlete(athlete, today) {
     // Planned recovery rows never earn the completion bonus, even when their
     // sheet checkbox is ticked. Log a replacement workout as its own row.
     const status = workoutStatus({ isRest, logged, skipped });
-    const km = status === 'completed' ? nonnegative(n.km) : 0;
+    const completed = status === 'completed';
+    const km = completed ? nonnegative(n.km) : 0;
+    const cardioMin = completed ? nonnegative(n.cardioMin) : 0;
+    const workoutMin = completed ? nonnegative(n.workoutMin) : 0;
+    const completedKm = (value) => (completed ? nonnegative(value) : 0);
     const rpe = validRpe(rpeRaw);
-    const points = scoreWorkout({ status, km, rpe });
+    const points = scoreWorkout({ status, km, rpe, cardioMin, workoutMin, date });
 
     workouts.push({
       id, athlete_id: athlete.id, date: iso(date),
       planned, result_raw: result, notes, rpe,
-      status, km, kg_volume: 0,
+      status, km, cardio_min: cardioMin, workout_min: workoutMin, kg_volume: 0,
+      ski_km: completedKm(n.skiKm), row_km: completedKm(n.rowKm), bike_km: completedKm(n.bikeKm), swim_km: completedKm(n.swimKm),
+      strength_notes: completed ? n.strengthNotes || null : null,
+      avg_hr: completed ? n.avgHr ?? null : null, max_hr: completed ? n.maxHr ?? null : null,
       points, parsed_by: 'structured',
       public_title: publicWorkoutTitle(sessionTitle), updated_at: new Date().toISOString(),
     });
@@ -415,6 +492,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 
 export {
   SCORE,
+  SCORING_V2_START,
   applyMovedWorkoutGrace,
   computeState,
   firstLineDate,
@@ -426,6 +504,8 @@ export {
   publicWorkoutTitle,
   rpeMultiplier,
   scoreWorkout,
+  sheetFormat,
+  v2Rate,
   validateScoringHeaders,
   workoutStatus,
 };

@@ -19,6 +19,15 @@ create table if not exists workouts (
   rpe numeric,
   status text not null default 'pending',  -- completed | skipped | rest | pending
   km numeric not null default 0,
+  cardio_min numeric not null default 0,  -- minutes of cardio (run, row, ski, bike, swim)
+  workout_min numeric not null default 0, -- total session minutes from the sheet's Workout min
+  ski_km numeric not null default 0,      -- data only from here down: stored and shown, never scored
+  row_km numeric not null default 0,
+  bike_km numeric not null default 0,
+  swim_km numeric not null default 0,
+  strength_notes text,                    -- private, like notes
+  avg_hr numeric,
+  max_hr numeric,
   kg_volume numeric not null default 0, -- deprecated; retained so existing databases migrate safely
   points numeric not null default 0,
   parsed_by text,                     -- deprecated; scoring now uses explicit sheet columns only
@@ -28,6 +37,15 @@ create table if not exists workouts (
 
 -- Keep this file safe to rerun against an existing installation.
 alter table workouts add column if not exists public_title text;
+alter table workouts add column if not exists cardio_min numeric not null default 0;
+alter table workouts add column if not exists workout_min numeric not null default 0;
+alter table workouts add column if not exists ski_km numeric not null default 0;
+alter table workouts add column if not exists row_km numeric not null default 0;
+alter table workouts add column if not exists bike_km numeric not null default 0;
+alter table workouts add column if not exists swim_km numeric not null default 0;
+alter table workouts add column if not exists strength_notes text;
+alter table workouts add column if not exists avg_hr numeric;
+alter table workouts add column if not exists max_hr numeric;
 
 create table if not exists race_state (
   athlete_id text primary key references athletes(id),
@@ -81,7 +99,8 @@ create policy "public read trophies" on trophies for select using (true);
 revoke select on athletes, workouts, race_state, sync_log from anon, authenticated;
 revoke select (kg_volume) on workouts from anon, authenticated;
 revoke select (total_kg) on race_state from anon, authenticated;
-grant select (athlete_id, date, public_title, status, km, rpe, points)
+grant select (athlete_id, date, public_title, status, km, cardio_min, workout_min,
+  ski_km, row_km, bike_km, swim_km, avg_hr, max_hr, rpe, points)
   on workouts to anon, authenticated;
 grant select (athlete_id, total_points, week_points, streak, total_km,
   sessions_completed, sessions_skipped, updated_at)

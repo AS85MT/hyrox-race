@@ -85,11 +85,12 @@
   .statbar { height:16px; background:#e8e3d3; border-radius:4px; overflow:hidden; }
   .statbar i { display:block; height:100%; width:0%; transition:width 1s ease; }
   .statvalue { text-align:right; font-family:'Oswald',sans-serif; font-weight:700; font-size:17px; white-space:nowrap; }
+  .ergline { color:var(--muted); font-size:11px; font-weight:700; letter-spacing:.3px; }
 
   /* workout log */
   .wide { grid-column:1/-1; }
   .logtable { display:grid; gap:1px; background:var(--line); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
-  .logrow { display:grid; grid-template-columns:82px 74px minmax(160px,1fr) 64px 58px 58px 92px; gap:10px; align-items:center; background:var(--card); padding:9px 10px; font-size:12px; }
+  .logrow { display:grid; grid-template-columns:82px 74px minmax(160px,1fr) 64px 58px 58px 58px 92px; gap:10px; align-items:center; background:var(--card); padding:9px 10px; font-size:12px; }
   .logrow.head { background:#ede7d7; color:var(--muted); font-size:10px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; }
   .logwho { font-family:'Oswald',sans-serif; font-weight:700; font-size:13px; }
   .logplan { min-width:0; overflow:hidden; }
@@ -127,7 +128,7 @@
   .calendar-detail-date, .calendar-detail-who { font-family:'Oswald',sans-serif; font-weight:700; letter-spacing:.5px; }
   .calendar-detail-status { margin-left:auto; background:#dff0dc; color:#226421; border-radius:999px; padding:4px 8px; font-size:9px; font-weight:800; letter-spacing:.6px; }
   .calendar-detail-title { font-weight:800; margin-bottom:9px; }
-  .calendar-detail-metrics { display:flex; gap:20px; }
+  .calendar-detail-metrics { display:flex; flex-wrap:wrap; gap:6px 20px; }
   .calendar-metric { color:var(--muted); font-size:10px; font-weight:700; letter-spacing:.5px; }
   .calendar-metric b { color:var(--ink); font-family:'Oswald',sans-serif; font-size:16px; margin-right:4px; }
 
@@ -380,6 +381,8 @@
               <span class="statbar"><i id="kmbar-p" style="background:var(--red)"></i></span>
               <span class="statvalue" id="km-p">0 km</span>
             </div>
+            <div class="ergline" id="erg-a"></div>
+            <div class="ergline" id="erg-p"></div>
           </div>
         </div>
         <div class="statcol">
@@ -571,9 +574,14 @@ function render(state, trophies, workouts) {
   // stats: this month
   const moKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const monthTotals = { [A]: { km: 0, sessions: 0 }, [P]: { km: 0, sessions: 0 } };
+  const sumOf = (rows, col) => rows.reduce((s,x)=>s+Number(x[col]||0),0);
+  const fmtKm1 = (n) => n.toLocaleString('en-US', { maximumFractionDigits: 1 });
   for (const id of [A, P]) {
     const mine = w[id].filter(x => x.date.startsWith(moKey));
-    monthTotals[id].km = mine.reduce((s,x)=>s+Number(x.km||0),0);
+    monthTotals[id].km = sumOf(mine, 'km');
+    const who = id === A ? 'Andrea' : 'Paw';
+    document.getElementById(id === A ? 'erg-a' : 'erg-p').textContent =
+      `${who}: ski ${fmtKm1(sumOf(mine, 'ski_km'))} · row ${fmtKm1(sumOf(mine, 'row_km'))} · bike ${fmtKm1(sumOf(mine, 'bike_km'))} km`;
     monthTotals[id].sessions = mine.filter(x => x.status === 'completed').length;
   }
   const maxMonthKm = Math.max(monthTotals[A].km, monthTotals[P].km, 1);
@@ -619,7 +627,7 @@ function render(state, trophies, workouts) {
         const who = workout.athlete_id === A ? 'Andrea' : 'Paw';
         const whoClass = workout.athlete_id === A ? 'andrea' : 'paw';
         const title = String(workout.public_title || 'Workout');
-        const label = `${who}: ${title}, ${Number(workout.km||0).toFixed(1)} km, RPE ${fmtRpe(workout.rpe)}, ${Math.round(workout.points||0)} points`;
+        const label = `${who}: ${title}, ${Number(workout.km||0).toFixed(1)} km, ${Math.round(workout.workout_min||0)} min, RPE ${fmtRpe(workout.rpe)}, ${Math.round(workout.points||0)} points`;
         return `<button type="button" class="workout-dot ${whoClass}" data-workout-index="${index}" aria-label="${esc(label)}" title="${esc(label)}"></button>`;
       }).join('');
       cells.push(`<div class="calendar-day${key === dateKey(now) ? ' today' : ''}">
@@ -650,8 +658,11 @@ function render(state, trophies, workouts) {
     <div class="calendar-detail-title">${esc(workout.public_title || 'Workout')}</div>
     <div class="calendar-detail-metrics">
       <span class="calendar-metric"><b>${Number(workout.km||0).toFixed(1)}</b>KM</span>
+      <span class="calendar-metric"><b>${Math.round(workout.workout_min||0)}</b>MIN</span>
       <span class="calendar-metric"><b>${fmtRpe(workout.rpe)}</b>RPE</span>
       <span class="calendar-metric"><b>${Math.round(workout.points||0)}</b>PTS</span>
+      ${workout.avg_hr ? `<span class="calendar-metric"><b>${Math.round(workout.avg_hr)}</b>AVG HR</span>` : ''}
+      ${workout.max_hr ? `<span class="calendar-metric"><b>${Math.round(workout.max_hr)}</b>MAX HR</span>` : ''}
     </div>`;
   };
   calendar.querySelectorAll('.workout-dot').forEach(dot => {
@@ -663,6 +674,7 @@ function render(state, trophies, workouts) {
 
   const totalFor = (rows) => rows.reduce((acc, x) => {
     acc.km += Number(x.km || 0);
+    acc.min += Number(x.workout_min || 0);
     if (x.status === 'completed') acc.sessions++;
     const rpe = Number(x.rpe);
     if (x.status === 'completed' && x.rpe != null && String(x.rpe).trim() !== '' && Number.isFinite(rpe) && rpe >= 1 && rpe <= 10) {
@@ -671,7 +683,7 @@ function render(state, trophies, workouts) {
     }
     acc.points += Number(x.points || 0);
     return acc;
-  }, { km: 0, sessions: 0, rpeSum: 0, rpeCount: 0, points: 0 });
+  }, { km: 0, min: 0, sessions: 0, rpeSum: 0, rpeCount: 0, points: 0 });
   const athleteTotals = {
     [A]: totalFor(w[A]),
     [P]: totalFor(w[P]),
@@ -688,13 +700,14 @@ function render(state, trophies, workouts) {
         <span class="logwho" style="color:${color}">${who}</span>
         <span class="logplan"><span class="logtitle">${totals.sessions} completed workouts</span></span>
         <span class="lognum">${totals.km.toFixed(1)}</span>
+        <span class="lognum">${Math.round(totals.min)}</span>
         <span class="lognum">${totals.rpeCount ? (totals.rpeSum / totals.rpeCount).toFixed(1) : '—'}</span>
         <span class="lognum">${Math.round(totals.points)}</span>
         <span class="logstatus">TOTAL</span>
       </div>`;
   }).join('');
   const log = document.getElementById('workout-log');
-  log.innerHTML = '<div class="logrow head"><span>Date</span><span>Athlete</span><span>Session</span><span class="lognum">KM</span><span class="lognum">RPE</span><span class="lognum">PTS</span><span>Status</span></div>' +
+  log.innerHTML = '<div class="logrow head"><span>Date</span><span>Athlete</span><span>Session</span><span class="lognum">KM</span><span class="lognum">MIN</span><span class="lognum">RPE</span><span class="lognum">PTS</span><span>Status</span></div>' +
     (logRows.length ? logRows.map((x) => {
       const who = x.athlete_id === A ? 'Andrea' : 'Paw';
       const color = x.athlete_id === A ? 'var(--blue)' : 'var(--red)';
@@ -707,6 +720,7 @@ function render(state, trophies, workouts) {
         <span class="logwho" style="color:${color}">${who}</span>
         <span class="logplan"><span class="logtitle">${esc(title)}</span></span>
         <span class="lognum">${Number(x.km||0).toFixed(1)}</span>
+        <span class="lognum">${Math.round(x.workout_min||0)}</span>
         <span class="lognum">${fmtRpe(x.rpe)}</span>
         <span class="lognum">${Math.round(x.points||0)}</span>
         <span class="logstatus ${statusKey}">${status.toUpperCase()}</span>
@@ -947,11 +961,17 @@ async function load() {
 
 async function loadWorkouts() {
   const filter = '&date=gte.2026-11-09&order=date.asc';
+  // Keep the site usable between deploying this code and rerunning the SQL
+  // grants that expose the newer columns. Missing values show as 0 / an em dash.
+  try {
+    return await q('workouts', 'select=athlete_id,date,public_title,status,km,workout_min,ski_km,row_km,bike_km,swim_km,avg_hr,max_hr,rpe,points' + filter);
+  } catch {}
+  try {
+    return await q('workouts', 'select=athlete_id,date,public_title,status,km,workout_min,rpe,points' + filter);
+  } catch {}
   try {
     return await q('workouts', 'select=athlete_id,date,public_title,status,km,rpe,points' + filter);
   } catch {
-    // Keep the site usable between deploying this code and rerunning the SQL
-    // grant that exposes RPE. The log shows an em dash until that grant exists.
     return q('workouts', 'select=athlete_id,date,public_title,status,km,points' + filter);
   }
 }
