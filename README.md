@@ -45,12 +45,12 @@ Both athletes log in one shared sheet, "HYROX Race Log (Paw + Andrea)": tab `Paw
 - `Cardio min`: minutes of cardio in it (run, row, ski, bike, swim; rest inside intervals counts, commutes don't)
 - `Run km`: running distance; `0` for a non-running session
 - `Ski km`, `Row km`, `Bike km`, `Swim km`, `Avg HR`, `Max HR`: data only, never scored
-- `Details`: private, never shown on the site
+- `Details`: free text, shown on the site when you hover or tap the ? next to the session in the workout log
 - An optional `Strength notes` column (key lifts, e.g. "Trap bar 75×6×2") is stored privately too.
 
-`Done | Run km | RPE` are required: if one is missing, that athlete's sync fails safely without overwriting their stored results. A tab without `Workout min` and `Cardio min` still syncs, but its sessions then only earn the 20 pt base. The other tabs (`Exercises`, `Exercise list`, `How to log`) are not synced.
+`Done | Run km | RPE` are required: if one is missing, that athlete's sync fails safely without overwriting their stored results. A tab without `Workout min` and `Cardio min` still syncs, but its sessions then only earn the 20 pt base. The `Exercises` tab (gid 3) feeds the HYROX stations section: only rows whose exercise is a HYROX station or burpees are synced (`Walking lunges` counts as sandbag lunges), and its Notes column is never read. `Exercise list` and `How to log` are not synced.
 
-Only the structured columns affect scoring. The public site shows the session name, KM, minutes, RPE, points, erg km and HR; details and notes stay private. Rows before 9 Nov 2026 never score.
+Only the structured columns affect scoring. The public site shows the session name, details, KM, minutes, RPE, points, erg km and HR; strength notes stay private. Rows before 9 Nov 2026 never score.
 
 The sync still reads the two older per-athlete sheet layouts (Paw's checkbox plan, Andrea's coach log), so switching an athlete's sheet URL back is safe.
 

@@ -32,6 +32,7 @@ create table if not exists workouts (
   points numeric not null default 0,
   parsed_by text,                     -- deprecated; scoring now uses explicit sheet columns only
   public_title text,                  -- workout name copied from the sheet's Session column
+  details text,                       -- race log Details column, shown on hover in the public log
   updated_at timestamptz not null default now()
 );
 
@@ -46,6 +47,21 @@ alter table workouts add column if not exists swim_km numeric not null default 0
 alter table workouts add column if not exists strength_notes text;
 alter table workouts add column if not exists avg_hr numeric;
 alter table workouts add column if not exists max_hr numeric;
+alter table workouts add column if not exists details text;
+
+-- HYROX station efforts (plus burpees) from the race log's Exercises tab. Never scored.
+create table if not exists exercises (
+  id text primary key,                -- athlete_id:date:station:n
+  athlete_id text not null references athletes(id),
+  date date not null,
+  station text not null,
+  sets numeric not null default 1,
+  reps numeric not null default 0,
+  distance_m numeric not null default 0,
+  weight_kg numeric not null default 0,
+  time_sec numeric,
+  context text                        -- fresh | circuit | race
+);
 
 create table if not exists race_state (
   athlete_id text primary key references athletes(id),
@@ -83,29 +99,33 @@ alter table workouts  enable row level security;
 alter table race_state enable row level security;
 alter table trophies  enable row level security;
 alter table sync_log  enable row level security;
+alter table exercises enable row level security;
 
 drop policy if exists "public read athletes" on athletes;
 drop policy if exists "public read workouts" on workouts;
 drop policy if exists "public read race" on race_state;
 drop policy if exists "public read trophies" on trophies;
 drop policy if exists "public read synclog" on sync_log;
+drop policy if exists "public read exercises" on exercises;
 
 create policy "public read workouts" on workouts for select using (true);
 create policy "public read race" on race_state for select using (true);
 create policy "public read trophies" on trophies for select using (true);
+create policy "public read exercises" on exercises for select using (true);
 
 -- RLS limits rows, not columns. Do not expose sheet URLs, raw workout notes,
 -- parsing metadata, or operational logs through the publishable browser key.
 revoke select on athletes, workouts, race_state, sync_log from anon, authenticated;
 revoke select (kg_volume) on workouts from anon, authenticated;
 revoke select (total_kg) on race_state from anon, authenticated;
-grant select (athlete_id, date, public_title, status, km, cardio_min, workout_min,
+grant select (athlete_id, date, public_title, details, status, km, cardio_min, workout_min,
   ski_km, row_km, bike_km, swim_km, avg_hr, max_hr, rpe, points)
   on workouts to anon, authenticated;
 grant select (athlete_id, total_points, week_points, streak, total_km,
   sessions_completed, sessions_skipped, updated_at)
   on race_state to anon, authenticated;
 grant select on trophies to anon, authenticated;
+grant select on exercises to anon, authenticated;
 
 -- Reject malformed metrics even if a future parser or manual edit misbehaves.
 do $$

@@ -78,6 +78,7 @@
 
   /* stats */
   .statcols { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .statcols .bests { grid-column:1/-1; margin-top:6px; }
   .statcol h3 { font-size:11px; letter-spacing:1px; color:var(--muted); margin-bottom:10px; }
   .statlist { display:grid; gap:10px; }
   .statline { display:grid; grid-template-columns:64px 1fr 74px; gap:9px; align-items:center; }
@@ -90,10 +91,14 @@
   /* workout log */
   .wide { grid-column:1/-1; }
   .logtable { display:grid; gap:1px; background:var(--line); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
-  .logrow { display:grid; grid-template-columns:82px 74px minmax(160px,1fr) 64px 58px 58px 58px 92px; gap:10px; align-items:center; background:var(--card); padding:9px 10px; font-size:12px; }
+  .logrow { display:grid; grid-template-columns:82px 74px minmax(160px,1fr) 64px 84px 58px 58px 92px; gap:10px; align-items:center; background:var(--card); padding:9px 10px; font-size:12px; }
   .logrow.head { background:#ede7d7; color:var(--muted); font-size:10px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; }
   .logwho { font-family:'Oswald',sans-serif; font-weight:700; font-size:13px; }
-  .logplan { min-width:0; overflow:hidden; }
+  .logplan { min-width:0; overflow:hidden; display:flex; align-items:center; gap:6px; }
+  .logplan .logtitle { min-width:0; }
+  .info { flex:none; display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:50%; background:var(--navy); color:#fff; font-size:10px; font-weight:800; cursor:help; }
+  .info:focus { outline:2px solid var(--gold); outline-offset:1px; }
+  .tip { position:fixed; z-index:50; display:none; max-width:min(360px, calc(100vw - 32px)); background:var(--navy); color:#fff; border-radius:8px; padding:9px 11px; font-size:12px; line-height:1.4; box-shadow:0 6px 20px rgba(0,0,0,.25); pointer-events:none; white-space:pre-line; }
   .logtitle { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:700; }
   .lognum { text-align:right; font-variant-numeric:tabular-nums; font-weight:700; }
   .logrow.total { background:#ede7d7; font-weight:800; }
@@ -225,6 +230,14 @@
   .rc .v.a.win::before { color:var(--blue); }
   .rc .v.p.win::before { color:var(--red); }
 
+  /* hyrox stations */
+  .stations { display:grid; gap:1px; background:var(--line); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .st { display:grid; grid-template-columns:minmax(96px,.7fr) 1fr 1fr; gap:12px; align-items:start; background:var(--card); padding:9px 12px; }
+  .st.head { background:#ede7d7; font-size:10px; font-weight:800; letter-spacing:.8px; color:var(--muted); }
+  .st .name { font-weight:800; font-size:13px; }
+  .st .vol { font-family:'Oswald',sans-serif; font-weight:700; font-size:16px; font-variant-numeric:tabular-nums; }
+  .st .vol.none { color:var(--muted); font-weight:600; }
+  .st .best { color:var(--muted); font-size:11px; font-weight:700; line-height:1.35; }
   .footerbar { margin-top:16px; background:var(--navy); color:#fff; border-radius:12px; text-align:center; padding:13px; font-family:'Oswald',sans-serif; letter-spacing:2px; font-size:15px; }
   .banner { display:none; text-align:center; background:#fff3cd; border:1px solid #e6d38a; border-radius:10px; padding:9px; font-size:13px; margin-top:12px; }
 
@@ -348,7 +361,6 @@
         <h3 class="subhead">EVERY SPLIT, IN RACE ORDER</h3>
         <div class="splitlegend">
           <span><i class="legend-dot andrea"></i>Andrea</span>
-          <span class="muted">Bar = time · # = place in the field of 514</span>
           <span><i class="legend-dot paw"></i>Paw</span>
         </div>
         <div class="splits" id="splits"></div>
@@ -400,6 +412,7 @@
             </div>
           </div>
         </div>
+        <div class="recap bests" id="season-bests"></div>
       </div>
     </div>
 
@@ -419,6 +432,13 @@
           <div class="frequency-item"><span class="frequency-icon">🔴</span><div><div class="frequency-value" id="avg-p">—</div><div class="frequency-label">PAW · FINISHED WEEKS</div></div></div>
         </div>
         <div class="badges" id="badges"></div>
+      </div>
+    </div>
+
+    <div class="block wide">
+      <h2>HYROX STATIONS</h2>
+      <div class="pad">
+        <div class="stations" id="stations"></div>
       </div>
     </div>
 
@@ -593,6 +613,23 @@ function render(state, trophies, workouts) {
     document.getElementById('sessionsbar-'+k).style.width = (monthTotals[id].sessions / maxMonthSessions * 100).toFixed(1) + '%';
   }
 
+  // season bests since day 1 (same row style as the Season 1 recap)
+  const doneRows = id => w[id].filter(x => x.status === 'completed');
+  const maxCol = (rows, col) => rows.reduce((m, x) => Math.max(m, Number(x[col] || 0)), 0);
+  const sumCol = (rows, col) => rows.reduce((m, x) => m + Number(x[col] || 0), 0);
+  const bestRows = [
+    ['Minutes trained', id => sumCol(doneRows(id), 'workout_min'), n => `${Math.round(n).toLocaleString('en-US')} (${Math.round(n / 60)}h)`],
+    ['Longest run', id => maxCol(doneRows(id), 'km'), n => fmtKm1(n) + ' km'],
+    ['Longest session', id => maxCol(doneRows(id), 'workout_min'), n => Math.round(n) + ' min'],
+    ['Biggest session', id => maxCol(doneRows(id), 'points'), n => Math.round(n) + ' pts'],
+  ];
+  document.getElementById('season-bests').innerHTML =
+    '<div class="rc head"><span>SEASON BESTS · SINCE 9 NOV</span><span class="v">ANDREA</span><span class="v">PAW</span></div>' +
+    bestRows.map(([label, get, fmt]) => {
+      const a = get(A), p = get(P);
+      return `<div class="rc"><span>${label}</span><span class="v a${a > p ? ' win' : ''}">${fmt(a)}</span><span class="v p${p > a ? ' win' : ''}">${fmt(p)}</span></div>`;
+    }).join('');
+
   // completed workouts only; plan-state rows remain private implementation detail
   const logRows = workouts
     .filter(x => x.status === 'completed')
@@ -700,7 +737,7 @@ function render(state, trophies, workouts) {
         <span class="logwho" style="color:${color}">${who}</span>
         <span class="logplan"><span class="logtitle">${totals.sessions} completed workouts</span></span>
         <span class="lognum">${totals.km.toFixed(1)}</span>
-        <span class="lognum">${Math.round(totals.min)}</span>
+        <span class="lognum">${Math.round(totals.min)} (${Math.round(totals.min / 60)}h)</span>
         <span class="lognum">${totals.rpeCount ? (totals.rpeSum / totals.rpeCount).toFixed(1) : '—'}</span>
         <span class="lognum">${Math.round(totals.points)}</span>
         <span class="logstatus">TOTAL</span>
@@ -718,7 +755,7 @@ function render(state, trophies, workouts) {
       return `<div class="logrow">
         <span class="logdate">${date}</span>
         <span class="logwho" style="color:${color}">${who}</span>
-        <span class="logplan"><span class="logtitle">${esc(title)}</span></span>
+        <span class="logplan">${x.details ? `<span class="info" tabindex="0" role="button" aria-label="Session details" data-tip="${esc(x.details)}">?</span>` : ''}<span class="logtitle">${esc(title)}</span></span>
         <span class="lognum">${Number(x.km||0).toFixed(1)}</span>
         <span class="lognum">${Math.round(x.workout_min||0)}</span>
         <span class="lognum">${fmtRpe(x.rpe)}</span>
@@ -805,7 +842,7 @@ function renderSnapshot(race) {
     return `<div class="snapcard">
       <div class="snaphead">
         <span class="snapname" style="color:${COLOR[id]}">${NAME[id].toUpperCase()}</span>
-        <span class="snaprank">#${r.rank} of ${race.finishers} men<br>#${r.ag_rank} in AG ${esc(r.age_group)}</span>
+        <span class="snaprank">#${r.rank} of ${race.finishers} men<br>#${r.ag_rank}${r.ag_finishers ? ` of ${r.ag_finishers}` : ''} in AG ${esc(r.age_group)}</span>
       </div>
       <div class="snaptime">${esc(r.total)}</div>
       <div class="mix">${parts.map(([k]) => `<i style="width:${(toSec(r[k]) / total * 100).toFixed(1)}%;background:${mixColors[k] || COLOR[id]}"></i>`).join('')}</div>
@@ -850,10 +887,20 @@ function renderRecap(season) {
   const st = id => season.race_state.find(s => s.athlete_id === id) || {};
   const count = (id, kind) => season.trophies.filter(t => t.athlete_id === id && t.kind === kind).length;
   const race = { [A]: season.race.athletes.andrea, [P]: season.race.athletes.paul };
+  const done = id => season.workouts.filter(w => w.athlete_id === id && w.status === 'completed');
+  const maxOf = (rows, col) => rows.reduce((m, w) => Math.max(m, Number(w[col] || 0)), 0);
+  const bestWeek = id => {
+    const weeks = {};
+    for (const w of done(id)) { const k = isoWeekKey(new Date(w.date + 'T12:00:00')); weeks[k] = (weeks[k] || 0) + Number(w.points || 0); }
+    return Math.max(0, ...Object.values(weeks));
+  };
   const rows = [
     ['Season points', id => st(id).total_points, n => Math.round(n).toLocaleString('en-US'), 'high'],
     ['Workouts completed', id => st(id).sessions_completed, n => n, 'high'],
     ['Km run', id => st(id).total_km, n => n.toLocaleString('en-US', { maximumFractionDigits: 1 }), 'high'],
+    ['Longest run', id => maxOf(done(id), 'km'), n => n.toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' km', 'high'],
+    ['Biggest session', id => maxOf(done(id), 'points'), n => Math.round(n) + ' pts', 'high'],
+    ['Best week', id => bestWeek(id), n => Math.round(n) + ' pts', 'high'],
     ['Weekly medals', id => count(id, 'weekly'), n => n, 'high'],
     ['Monthly belts', id => count(id, 'monthly'), n => n, 'high'],
     ['Race time', id => toSec(race[id].total), fmtTime, 'low'],
@@ -947,15 +994,18 @@ async function loadSeasonOne() {
 async function load() {
   loadSeasonOne();
   try {
-    const [state, trophies, workouts] = await Promise.all([
+    const [state, trophies, workouts, efforts] = await Promise.all([
       q('race_state', 'select=athlete_id,total_points,week_points,total_km,sessions_completed,sessions_skipped,updated_at'),
       q('trophies', 'select=*&order=awarded_at.desc'),
       loadWorkouts(),
+      q('exercises', 'select=athlete_id,station,sets,reps,distance_m,time_sec,context&date=gte.2026-11-09').catch(() => []),
     ]);
     render(state, trophies, workouts);
+    renderStations(efforts);
   } catch (e) {
     document.getElementById('banner').style.display = 'block';
     render([{athlete_id:A},{athlete_id:P}], [], []);
+    renderStations([]);
   }
 }
 
@@ -963,6 +1013,9 @@ async function loadWorkouts() {
   const filter = '&date=gte.2026-11-09&order=date.asc';
   // Keep the site usable between deploying this code and rerunning the SQL
   // grants that expose the newer columns. Missing values show as 0 / an em dash.
+  try {
+    return await q('workouts', 'select=athlete_id,date,public_title,details,status,km,workout_min,ski_km,row_km,bike_km,swim_km,avg_hr,max_hr,rpe,points' + filter);
+  } catch {}
   try {
     return await q('workouts', 'select=athlete_id,date,public_title,status,km,workout_min,ski_km,row_km,bike_km,swim_km,avg_hr,max_hr,rpe,points' + filter);
   } catch {}
@@ -975,6 +1028,55 @@ async function loadWorkouts() {
     return q('workouts', 'select=athlete_id,date,public_title,status,km,points' + filter);
   }
 }
+// ---- HYROX stations: volume since day 1 and best timed effort, fresh and in a circuit ----
+const STATIONS = ['SkiErg', 'Sled push', 'Sled pull', 'Burpee broad jumps', 'Row', 'Farmer carry', 'Sandbag lunges', 'Wall balls', 'Burpees'];
+function renderStations(efforts) {
+  const n0 = n => Math.round(n).toLocaleString('en-US');
+  const amount = e => (e.distance_m > 0 ? `${n0(e.distance_m)} m` : e.reps > 0 ? `${n0(e.reps)} reps` : '');
+  const per = e => e.time_sec / (Number(e.distance_m) || Number(e.reps) || NaN);
+  const cell = (rows) => {
+    const dist = rows.reduce((s, e) => s + Number(e.sets || 1) * Number(e.distance_m || 0), 0);
+    const reps = rows.reduce((s, e) => s + Number(e.sets || 1) * Number(e.reps || 0), 0);
+    const vol = [dist && `${n0(dist)} m`, reps && `${n0(reps)} reps`].filter(Boolean).join(' + ');
+    const best = (label, pick) => {
+      const timed = rows.filter(e => e.time_sec > 0 && pick(e) && Number.isFinite(per(e)));
+      if (!timed.length) return '';
+      const b = timed.reduce((x, y) => (per(y) < per(x) ? y : x));
+      return `<div>${label} best ${amount(b)} in ${fmtTime(b.time_sec)}</div>`;
+    };
+    return `<div class="vol${vol ? '' : ' none'}">${vol || '—'}</div>
+      <div class="best">${best('Fresh', e => e.context === 'fresh')}${best('Circuit', e => e.context !== 'fresh')}</div>`;
+  };
+  document.getElementById('stations').innerHTML =
+    '<div class="st head"><span>SINCE 9 NOV</span><span>ANDREA</span><span>PAW</span></div>' +
+    STATIONS.map(st => {
+      const mine = id => efforts.filter(e => e.station === st && e.athlete_id === id);
+      return `<div class="st"><span class="name">${esc(st)}</span><div>${cell(mine(A))}</div><div>${cell(mine(P))}</div></div>`;
+    }).join('');
+}
+
+// Session details: one floating tip for every "?" in the log (hover, keyboard focus or tap).
+const tip = document.createElement('div');
+tip.className = 'tip';
+document.body.appendChild(tip);
+const showTip = (el) => {
+  tip.textContent = el.dataset.tip;
+  tip.style.display = 'block';
+  const r = el.getBoundingClientRect();
+  const left = clamp(r.left, 16, window.innerWidth - tip.offsetWidth - 16);
+  const below = r.bottom + 8 + tip.offsetHeight < window.innerHeight;
+  tip.style.left = left + 'px';
+  tip.style.top = (below ? r.bottom + 8 : r.top - tip.offsetHeight - 8) + 'px';
+};
+const hideTip = () => { tip.style.display = 'none'; };
+for (const type of ['mouseover', 'focusin']) {
+  document.addEventListener(type, (e) => { const el = e.target.closest?.('.info'); if (el) showTip(el); });
+}
+for (const type of ['mouseout', 'focusout']) {
+  document.addEventListener(type, (e) => { if (e.target.closest?.('.info')) hideTip(); });
+}
+window.addEventListener('scroll', hideTip, { passive: true });
+
 load();
 </script>
 </body>

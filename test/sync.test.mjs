@@ -7,7 +7,9 @@ import {
   applyMovedWorkoutGrace,
   computeState,
   isRecoveryPlan,
+  normalizeExercises,
   normalizeRow,
+  parseDuration,
   parseSheetDate,
   publicWorkoutTitle,
   rpeMultiplier,
@@ -226,7 +228,8 @@ test('normalizeRow reads the shared race log, data-only columns included', () =>
   assert.equal(n.km, 0);
   assert.deepEqual([n.skiKm, n.rowKm, n.bikeKm, n.swimKm], [3, 0, 5, 0]);
   assert.deepEqual([n.avgHr, n.maxHr], [109, 142]);
-  assert.equal(n.result, 'Trap bar 75x6'); // Details: private result_raw only
+  assert.equal(n.result, 'Trap bar 75x6');
+  assert.equal(n.details, 'Trap bar 75x6'); // shown on hover in the public log
   assert.equal(n.notes, '');
   assert.equal(n.logged, true);
   near(scoreWorkout({ status: 'completed', km: n.km, rpe: n.rpeRaw, cardioMin: n.cardioMin, workoutMin: n.workoutMin, date: n.date }), 97.2);
@@ -332,4 +335,37 @@ test('recovery detection works and public titles use the Session column verbatim
   assert.equal(publicWorkoutTitle('  Football / Soccer  '), 'Football / Soccer');
   assert.equal(publicWorkoutTitle('Run - Intervals'), 'Run - Intervals');
   assert.equal(publicWorkoutTitle(''), 'Workout');
+});
+
+test('normalizeExercises keeps HYROX stations and burpees from the Exercises tab', () => {
+  const athletes = [{ id: 'paul', name: 'Paw' }, { id: 'andrea', name: 'Andrea' }];
+  const rows = [
+    ['Date', 'Athlete', 'Exercise', 'Sets', 'Reps', 'Distance m', 'Weight kg', 'Time', 'Context', 'Notes'],
+    ['2026-11-10', 'Paw', 'Trap bar deadlift', '4', '8', '', '60', '', 'Fresh'],
+    ['2026-11-13', 'Paw', 'SkiErg', '1', '', '1000', '', '4:40', 'Fresh', 'private note'],
+    ['2026-11-20', 'Paw', 'SkiErg', '1', '', '1000', '', '4:37', 'Circuit'],
+    ['2026-11-20', 'Paw', 'Walking lunges', '1', '50', '', '20', '2:12', 'Circuit'],
+    ['2026-11-21', 'Andrea', 'Burpees', '', '30', '', '', '', ''],
+    ['2026-11-02', 'Paw', 'Wall balls', '1', '50', '', '6', '1:50', 'Fresh'], // before day 1
+    ['2026-11-22', 'Someone', 'Row', '1', '', '500', '', '1:50', 'Fresh'], // unknown athlete
+  ];
+  const out = normalizeExercises(rows, athletes);
+  assert.deepEqual(out.map((x) => [x.athlete_id, x.station, x.time_sec, x.context]), [
+    ['paul', 'SkiErg', 280, 'fresh'],
+    ['paul', 'SkiErg', 277, 'circuit'],
+    ['paul', 'Sandbag lunges', 132, 'circuit'],
+    ['andrea', 'Burpees', null, null],
+  ]);
+  assert.equal(out[3].sets, 1); // blank sets count once
+  assert.equal(out[0].distance_m, 1000);
+  assert.equal(new Set(out.map((x) => x.id)).size, out.length);
+  assert.ok(!('notes' in out[0]));
+  assert.throws(() => normalizeExercises([['Date', 'Session']], athletes), /header/);
+});
+
+test('parseDuration reads m:ss and h:mm:ss', () => {
+  assert.equal(parseDuration('4:40'), 280);
+  assert.equal(parseDuration('1:02:03'), 3723);
+  assert.equal(parseDuration('0:00'), null);
+  assert.equal(parseDuration('fast'), null);
 });

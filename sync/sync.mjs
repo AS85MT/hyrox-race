@@ -256,12 +256,14 @@ function normalizeRow(r, format, today) {
     const date = parseSheetDate(cell(r, map, ['date']));
     if (!date) return null;
     const sessionTitle = cell(r, map, ['session']).trim();
+    const details = cell(r, map, ['details']).trim();
     return {
       date,
       idDate: date,
       planned: sessionTitle,
       sessionTitle,
-      result: done ? (cell(r, map, ['details']).trim() || 'TRUE') : '',
+      details,
+      result: done ? (details || 'TRUE') : '',
       rpeRaw: cell(r, map, ['rpe']),
       notes: '',
       km,
@@ -377,7 +379,8 @@ async function syncAthlete(athlete, today) {
       strength_notes: completed ? n.strengthNotes || null : null,
       avg_hr: completed ? n.avgHr ?? null : null, max_hr: completed ? n.maxHr ?? null : null,
       points, parsed_by: 'structured',
-      public_title: publicWorkoutTitle(sessionTitle), updated_at: new Date().toISOString(),
+      public_title: publicWorkoutTitle(sessionTitle), details: completed ? n.details || null : null,
+      updated_at: new Date().toISOString(),
     });
   }
   if (workouts.length) await sb('workouts?on_conflict=id', { method: 'POST', body: JSON.stringify(workouts) });
@@ -387,6 +390,79 @@ async function syncAthlete(athlete, today) {
     await sb(`workouts?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
   }
   return workouts;
+}
+
+// ---- HYROX stations: the shared race log's Exercises tab (one row per exercise effort) ----
+const EXERCISES_GID = 3;
+// Sheet exercise name (normalised) -> station shown on the site. Everything else is not synced.
+const STATION_ALIASES = {
+  skierg: 'SkiErg', ski: 'SkiErg',
+  sledpush: 'Sled push',
+  sledpull: 'Sled pull',
+  burpeebroadjumps: 'Burpee broad jumps', burpeebroadjump: 'Burpee broad jumps',
+  row: 'Row', rowing: 'Row', rowerg: 'Row',
+  farmercarry: 'Farmer carry', farmerscarry: 'Farmer carry',
+  sandbaglunges: 'Sandbag lunges', walkinglunges: 'Sandbag lunges',
+  wallballs: 'Wall balls', wallball: 'Wall balls',
+  burpees: 'Burpees', burpee: 'Burpees',
+};
+
+function parseDuration(text) {
+  const m = /^\s*(?:(\d+):)?(\d{1,2}):(\d{2})(?:\.\d+)?\s*$/.exec(String(text || ''));
+  if (!m) return null;
+  const sec = (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]);
+  return sec > 0 ? sec : null;
+}
+
+function normalizeExercises(rows, athletes) {
+  const header = rows.findIndex((r) => {
+    const map = headerMap(r);
+    return map.has('exercise') && map.has('athlete') && map.has('date');
+  });
+  if (header === -1) throw new Error('exercises: no recognizable header row');
+  const map = headerMap(rows[header]);
+  const athleteId = new Map(athletes.map((a) => [normHeader(a.name), a.id]));
+  const out = [];
+  const occurrences = new Map();
+  for (const r of rows.slice(header + 1)) {
+    const date = parseSheetDate(cell(r, map, ['date']));
+    const athlete = athleteId.get(normHeader(cell(r, map, ['athlete'])));
+    const station = STATION_ALIASES[normHeader(cell(r, map, ['exercise']))];
+    if (!date || date < RACE_START || !athlete || !station) continue;
+    const base = `${athlete}:${iso(date)}:${normHeader(station)}`;
+    const n = (occurrences.get(base) || 0) + 1;
+    occurrences.set(base, n);
+    out.push({
+      id: `${base}:${n}`,
+      athlete_id: athlete,
+      date: iso(date),
+      station,
+      sets: nonnegative(cellNum(r, map, ['sets'])) || 1,
+      reps: nonnegative(cellNum(r, map, ['reps'])),
+      distance_m: nonnegative(cellNum(r, map, ['distance m', 'distance'])),
+      weight_kg: nonnegative(cellNum(r, map, ['weight kg', 'weight'])),
+      time_sec: parseDuration(cell(r, map, ['time'])),
+      context: cell(r, map, ['context']).trim().toLowerCase() || null, // fresh | circuit | race
+    });
+  }
+  return out;
+}
+
+async function syncExercises(athletes) {
+  const source = athletes.map((a) => a.sheet_csv_url).find((u) => /\/export\?/.test(u || ''));
+  if (!source) return 0;
+  const url = new URL(source);
+  url.searchParams.set('gid', String(EXERCISES_GID));
+  const res = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`exercises: ${res.status}`);
+  const rows = normalizeExercises(parseCsv(await res.text()), athletes);
+  const existing = await sb('exercises?select=id', { method: 'GET', headers: { Prefer: '' } });
+  if (rows.length) await sb('exercises?on_conflict=id', { method: 'POST', body: JSON.stringify(rows) });
+  const keep = new Set(rows.map((x) => x.id));
+  for (const { id } of existing) {
+    if (!keep.has(id)) await sb(`exercises?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+  return rows.length;
 }
 
 function computeState(workouts, now = new Date()) {
@@ -481,6 +557,14 @@ async function main() {
     }
   }
   const awarded = allSynced ? await awardTrophies(athletes, allWorkouts, now) : 0;
+  // Station efforts never affect points, so a problem here doesn't block trophies.
+  try {
+    console.log(`exercises: ${await syncExercises(athletes)} station efforts`);
+  } catch (e) {
+    allSynced = false;
+    failures.push('exercises');
+    console.error('exercises sync failed:', e.message);
+  }
   await sb('sync_log', { method: 'POST', body: JSON.stringify({ detail: `synced ${athletes.length} athletes${allSynced ? '' : ' with failures'}, ${awarded} trophies` }) });
   if (!allSynced) throw new Error(`Sync failed for: ${failures.join(', ')}`);
   console.log('done');
@@ -498,7 +582,9 @@ export {
   firstLineDate,
   headerMap,
   isRecoveryPlan,
+  normalizeExercises,
   normalizeRow,
+  parseDuration,
   parseCsv,
   parseSheetDate,
   publicWorkoutTitle,
