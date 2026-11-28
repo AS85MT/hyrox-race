@@ -77,8 +77,12 @@
   .donut .frac { margin-top:8px; font-size:12px; font-weight:600; }
 
   /* stats */
-  .statcols { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  .statcols .bests { grid-column:1/-1; margin-top:6px; }
+  .stats { container-type:inline-size; }
+  .statcols { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; }
+  @container (max-width:560px) { .statcols { grid-template-columns:minmax(0,1fr); gap:18px; } }
+  .bests-pad { padding-top:0; }
+  .bests .rc { grid-template-columns:minmax(0,1fr) auto auto; gap:14px; }
+  .bests .rc .v { white-space:nowrap; min-width:56px; }
   .statcol h3 { font-size:11px; letter-spacing:1px; color:var(--muted); margin-bottom:10px; }
   .statlist { display:grid; gap:10px; }
   .statline { display:grid; grid-template-columns:64px 1fr 74px; gap:9px; align-items:center; }
@@ -96,7 +100,8 @@
   .logwho { font-family:'Oswald',sans-serif; font-weight:700; font-size:13px; }
   .logplan { min-width:0; overflow:hidden; display:flex; align-items:center; gap:6px; }
   .logplan .logtitle { min-width:0; }
-  .info { flex:none; display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:50%; background:var(--navy); color:#fff; font-size:10px; font-weight:800; cursor:help; }
+  .info { flex:none; display:inline-flex; align-items:center; justify-content:center; width:13px; height:13px; border-radius:50%; border:1.5px solid var(--muted); color:var(--muted); font-size:8px; font-weight:800; cursor:help; }
+  .info:hover { border-color:var(--navy); color:var(--navy); }
   .info:focus { outline:2px solid var(--gold); outline-offset:1px; }
   .tip { position:fixed; z-index:50; display:none; max-width:min(360px, calc(100vw - 32px)); background:var(--navy); color:#fff; border-radius:8px; padding:9px 11px; font-size:12px; line-height:1.4; box-shadow:0 6px 20px rgba(0,0,0,.25); pointer-events:none; white-space:pre-line; }
   .logtitle { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:700; }
@@ -377,7 +382,7 @@
       </div>
     </div>
 
-    <div class="block">
+    <div class="block stats">
       <h2>STATS OVERVIEW</h2>
       <div class="pad statcols">
         <div class="statcol">
@@ -412,6 +417,8 @@
             </div>
           </div>
         </div>
+      </div>
+      <div class="pad bests-pad">
         <div class="recap bests" id="season-bests"></div>
       </div>
     </div>
@@ -624,7 +631,7 @@ function render(state, trophies, workouts) {
     ['Biggest session', id => maxCol(doneRows(id), 'points'), n => Math.round(n) + ' pts'],
   ];
   document.getElementById('season-bests').innerHTML =
-    '<div class="rc head"><span>SEASON BESTS · SINCE 9 NOV</span><span class="v">ANDREA</span><span class="v">PAW</span></div>' +
+    '<div class="rc head"><span>SEASON BESTS</span><span class="v">ANDREA</span><span class="v">PAW</span></div>' +
     bestRows.map(([label, get, fmt]) => {
       const a = get(A), p = get(P);
       return `<div class="rc"><span>${label}</span><span class="v a${a > p ? ' win' : ''}">${fmt(a)}</span><span class="v p${p > a ? ' win' : ''}">${fmt(p)}</span></div>`;
